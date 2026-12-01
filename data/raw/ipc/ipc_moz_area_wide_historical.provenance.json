@@ -1,0 +1,6 @@
+{
+  "source_url": "https://data.humdata.org/dataset/6ec3aca3-7aa0-49b4-83d8-3df88fa7ae0d/resource/1f0e258f-8a90-4390-9ff7-a18b343865e3/download/ipc_moz_area_wide.csv",
+  "retrieved_at_utc": "2026-11-25T17:08:20.803392+00:00",
+  "sha256": "3ca1b5ce704ad6b28aeac9c9d0f4aeabffac004aadc6a44c785037f3688f3a8c",
+  "note": "Snapshot retrieved for final reproducibility review; not claimed to be the original download. November 2022 results checked against saved processed output."
+}

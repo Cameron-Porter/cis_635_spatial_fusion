@@ -1,133 +1,118 @@
 # ChildReach
 
-## Identifying Child Vulnerability Hotspots in Mozambique Through Spatial Data Fusion
+ChildReach is a Streamlit dashboard for exploring child population and food insecurity across Mozambique's districts. It combines WorldPop population estimates, geoBoundaries administrative boundaries, and IPC food insecurity data into maps and district comparisons.
 
-ChildReach is a graduate-level spatial data fusion project focused on Mozambique. The project includes report maps and a saved-data Streamlit decision-support demo that combine public spatial datasets to explore district-level indicators.
+## What you can explore
 
-This project is being developed for the **AI Application Engineer for Spatial Learning Path**.
+- Switch between estimated under-18 population, IPC Phase 3+ percentage, and an exposure proxy that combines the two.
+- Search for a district and inspect its values.
+- Adjust the top-N table to compare districts with the highest exposure proxies.
+- See how many districts have usable data. Missing or non-comparable areas are hatched on the map.
 
-## Learning Path Goal
+The dashboard reads saved processed files. You do not need to run the notebooks or download the raw raster to use it.
 
-Prototype an interactive or intelligent tool that uses fused spatial data.
+## Run locally
 
-## Project Goal
-
-Use the working saved-data Streamlit demo and report maps to help students, planners, or humanitarian analysts explore district-level child vulnerability patterns in Mozambique.
-
-The tool fuses administrative boundaries, gridded population estimates, and IPC area-level food insecurity indicators. It is exploratory decision support, not a child-level needs assessment.
-
-## Core Spatial Fusion Idea
-
-ChildReach starts by combining at least two spatial data sources:
-
-1. **Mozambique ADM2 administrative boundaries**
-   - Source: geoBoundaries / Mozambique INE / OCHA ROSEA
-   - Role: district-level analysis units
-
-2. **WorldPop under-age-18 population raster**
-   - Source: WorldPop
-   - Role: estimated population under age 18 at approximately 100m resolution
-
-The first fusion step summarizes raster population cells inside ADM2 district polygons using zonal statistics. This creates a district-level table and map of estimated children under 18.
-
-Milestone 2 adds an IPC acute food insecurity layer. The newest available IPC snapshot was inspected first, but it covers only part of the country, so the broader November 2022 IPC period is used as the main report-safe vulnerability layer.
-
-## Milestone 1: ADM2 + WorldPop Under-18 Population Fusion — Complete
-
-The first completed milestone builds and validates a district-level map of Mozambique showing estimated population under age 18 for 2019.
-
-This milestone includes:
-
-- Inspecting and validating ADM2 boundary data
-- Inspecting WorldPop raster metadata and values
-- Confirming CRS and spatial overlap between vector and raster data
-- Using zonal statistics to aggregate raster population estimates by district
-- Handling NoData and missing raster-support cases transparently
-- Producing an initial district-level choropleth map
-
-Completed outputs:
-
-- `data/processed/moz_adm2_under18_2019.gpkg` — spatial ADM2 dataset with joined WorldPop under-18 estimates
-- `data/processed/moz_adm2_under18_2019.csv` — non-spatial table for inspection and reporting
-- `figures/moz_adm2_under18_2019_choropleth.png` — first district-level under-18 population map
-
-Two island ADM2 features, `Ilha Licom` and `Ilha Risunodo`, are retained with missing under-18 totals because they have no valid WorldPop raster cells in this product. These are treated as missing raster-support cases, not as zero population.
-
-WorldPop filename interpretation for the raster used in Milestone 1:
-
-- `moz` — Mozambique
-- `T` — total population across both sexes
-- `Under_18` — people under age 18
-- `2019` — represented year
-- `CN` — constrained estimate
-- `100m` — 3 arc-second grid, approximately 100m at the equator
-- `R2025A_v1` — WorldPop release/version
-
-The WorldPop source describes these data as estimated people per grid square, not density, so district-level `sum` zonal statistics are appropriate. The processed ADM2 table sums to approximately `15,339,674.46` estimated under-18 people across the 157 districts with valid raster support. The full source raster sums to approximately `15,350,762.00`, so the ADM2 aggregation captures about `99.93%` of the raster total; the remaining difference is a small boundary/raster-support discrepancy to document rather than silently impute.
-
-Citation for the under-age-18 raster product:
-
-> Bondarenko M., Priyatikanto R., Tejedor-Garavito N., Zhang W., McKeen T., Cunningham A., Woods T., Hilton J., Cihan D., Nosatiuk B., Brinkhoff T., Tatem A., Sorichetta A. Estimates of total number of people under the age of 18 years old and broken down by male and female for each year 2015-2030 at a resolution of 3 arc (approximately 100m at the equator) R2025A version v1. Global Demographic Data Project - Funded by The Bill and Melinda Gates Foundation (INV-045237). WorldPop - School of Geography and Environmental Science, University of Southampton. DOI:10.5258/SOTON/WP00847
-
-## Milestone 2: IPC Acute Food Insecurity Layer — Complete
-
-The second milestone inspects Mozambique IPC acute food insecurity data and prepares the saved district-level vulnerability layer used by the final maps and dashboard.
-
-The project first evaluates the latest IPC snapshot because it is the most current. That July 2026 layer covers 46 of 159 ADM2 records, representing about 24.72% of the 2019 under-18 population in the existing ADM2 + WorldPop baseline. Because this leaves most districts without IPC coverage, the latest layer is retained as methodological evidence but not used as the main national layer.
-
-For broader spatial representation, the workflow then uses the HDX all-area IPC file and filters to the November 2022 analysis (current period `2022-10-01` to `2023-03-31`). That period contains 159 IPC area records. Diagnostic matching showed that IPC areas and geoBoundaries ADM2 names are not perfectly identical, so the notebook applies only conservative one-to-one name crosswalks for city and spelling variants. The safe join matches 145 of 159 ADM2 rows to IPC area records, and 137 rows have a non-missing `Phase 3+ percentage current` metric. Unmatched or non-comparable rows are retained as missing values rather than assumed to have zero food insecurity.
-
-Milestone 2 outputs:
-
-- `notebooks/10_inspect_ipc_food_insecurity.ipynb` — cleaned, executable notebook documenting the 2026 latest-data check, the 2022 broader-coverage decision, and the safe IPC-to-ADM2 join.
-- `data/processed/moz_adm2_under18_ipc_current.csv` — July 2026 latest IPC comparison output, shape `(159, 16)`.
-- `data/processed/moz_adm2_under18_ipc_2022_safe.csv` — November 2022 safe IPC join output, shape `(159, 18)`.
-- `figures/moz_ipc_phase3plus_current_2026.png` — latest IPC comparison figure.
-
-The IPC Phase 3+ percentage describes the analyzed population of an area, not children specifically. The exploratory exposure proxy multiplies the **2019** district under-18 estimate by the **2022** IPC Phase 3+ fraction. The years and populations differ: this is not a measured count of food-insecure children or a needs priority score. Missing or non-comparable values remain missing, not zero. The partial **2026** snapshot is not mixed into these views.
-
-## Final Maps and Saved-Data Demo — Complete
-
-`src/childreach/final_maps.py` validates the one-to-one `shapeID` join, 2022 period, percentages, fractions, and proxy before rendering two separate maps from the saved 2019 ADM2 GPKG and safe 2022 IPC CSV:
-
-- `figures/moz_ipc_phase3plus_percent_2022.png` — IPC Phase 3+ share of analyzed population.
-- `figures/moz_under18_phase3plus_exposure_proxy_2022.png` — 2019 under-18 × 2022 IPC Phase 3+ fraction exposure proxy.
-
-Both hatch missing/non-comparable districts rather than drawing them as zero. `app/childreach_app.py` compares the 2019 under-18 baseline, 2022 IPC percentage, and exposure proxy, with district selection, coverage, and a ranking restricted to comparable proxies. It uses saved processed data, not notebook state or raw downloads.
-
-## Reproducible Environment
-
-From the repository root, install dependencies in a Python environment and run:
+The project has been tested with Python 3.14 on Windows. Clone the repository and run the commands below from its root.
 
 ```bash
+git clone https://github.com/Cameron-Porter/cis_635_spatial_fusion.git
+cd cis_635_spatial_fusion
+```
+
+### Windows PowerShell
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app/childreach_app.py
+```
+
+### macOS / Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-PYTHONPATH=src python -m childreach.final_maps
 python -m streamlit run app/childreach_app.py
+```
+
+Open the local URL printed by Streamlit, usually `http://localhost:8501`. Stop the app with `Ctrl+C` in the terminal.
+
+The app expects these files to remain in `data/processed/`:
+
+- `moz_adm2_under18_2019.gpkg`
+- `moz_adm2_under18_ipc_2022_safe.csv`
+
+## Data and interpretation
+
+| Layer | Source | What it measures |
+| --- | --- | --- |
+| District boundaries | [geoBoundaries gbOpen Mozambique ADM2](https://www.geoboundaries.org/api/current/gbOpen/MOZ/ADM2/) | 159 administrative areas; source geometry from Mozambique INE and OCHA ROSEA |
+| Child population | [WorldPop under-18 estimates, R2025A v1](https://doi.org/10.5258/SOTON/WP00847) | Estimated people under 18 in 2019, summed from approximately 100 m raster cells into districts |
+| Food insecurity | [IPC data on HDX](https://data.humdata.org/dataset/6ec3aca3-7aa0-49b4-83d8-3df88fa7ae0d) | Phase 3+ share of the analyzed population from the November 2022 analysis, covering October 2022 through March 2023 |
+
+Population estimates are available for **157 of 159 districts**. Ilha Licom and Ilha Risunodo have no valid raster cells and remain missing. The IPC join matches 145 district records, of which **137 have usable Phase 3+ percentages**. Only clear one-to-one spelling or city-name matches are applied; ambiguous reporting areas remain unmatched.
+
+The exposure proxy is:
+
+```text
+2019 estimated under-18 population x 2022 IPC Phase 3+ fraction
+```
+
+This is a comparison indicator, **not a measured count of food-insecure children or an aid priority score**. The inputs refer to different years, and the IPC percentage is not child-specific. Missing values remain missing rather than becoming zero.
+
+A July 2026 IPC snapshot is also retained for comparison, but it has usable values for only 46 districts. It is not mixed into the dashboard's 2022 layer.
+
+## Generate maps and run tests
+
+In PowerShell:
+
+```powershell
+$env:PYTHONPATH = "src"
+.\.venv\Scripts\python.exe -m childreach.final_maps
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+In Bash, with the virtual environment active:
+
+```bash
+PYTHONPATH=src python -m childreach.final_maps
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-The map command regenerates the two PNG files above. The app inserts `src/` into its own import path; the module command and tests need `PYTHONPATH=src`. No notebook execution or raw raster download is needed for the maps or app when the saved processed files are present. Rebuilding upstream data from notebooks needs the raw inputs. The requirements also cover notebook dependencies (GeoPandas, Rasterio, rasterstats, Shapely, pandas, NumPy, Matplotlib, Requests, JupyterLab, and ipykernel).
+The map command validates the join and regenerates two images in `figures/`:
 
-## Project Structure
+- `moz_ipc_phase3plus_percent_2022.png`
+- `moz_under18_phase3plus_exposure_proxy_2022.png`
 
-```text
-child_reach_spacial_project/
-├── app/                 # Saved-data Streamlit comparison demo
-├── data/
-│   ├── raw/             # Original downloaded data files
-│   ├── interim/         # Intermediate analysis outputs
-│   └── processed/       # Reproducible final analysis-ready outputs
-├── figures/             # Generated maps and visual outputs
-├── tests/               # Map and dashboard unit tests
-├── notebooks/           # Exploratory analysis and learning notebooks
-├── report/              # Paper, presentation, and writing assets
-├── src/
-│   └── childreach/      # Shared paths and final map renderer
-└── README.md
-```
+The tests check joins, missing values, indicator calculations, map rendering, and dashboard helpers. The population map is generated separately by notebook 09.
 
-## Ethical Framing
+## Reproduce the data processing
 
-This project supports further humanitarian assessment; it does not determine aid allocation or identify individual children.
+Use the project environment as your Jupyter kernel and run the notebooks in numeric order:
 
-All results should be interpreted as aggregate, model-based estimates that depend on the selected data sources, boundary definitions, raster resolution, and spatial aggregation methods.
+| Notebooks | Purpose |
+| --- | --- |
+| 01-04 | Inspect boundary metadata, download the boundaries, validate geometry, and plot the district outlines |
+| 05-06 | Inspect the WorldPop raster and check its compatibility with the boundaries |
+| 07-09 | Aggregate population by district, validate and save the results, and draw the population map |
+| 10 | Inspect IPC coverage, match reporting areas, save the joined data, and build static and interactive maps |
+
+The raw inputs are stored in `data/raw/boundaries/`, `data/raw/worldpop/`, and `data/raw/ipc/`. Boundary metadata and download steps need an internet connection. The later processing steps use the saved inputs.
+
+Notebook 10 reads `data/raw/ipc/ipc_moz_area_wide_historical.csv` for the historical IPC analysis. The adjacent `.provenance.json` records its source URL, retrieval time, and SHA-256 checksum. Keep this snapshot fixed when reproducing the analysis; replacing it with a newer download changes the input.
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `app/childreach_app.py` | Streamlit dashboard |
+| `src/childreach/` | Shared paths, data validation, map generation, and summary calculations |
+| `notebooks/` | Numbered data inspection and processing notebooks |
+| `data/raw/` | Source boundaries, population rasters, and IPC inputs |
+| `data/processed/` | Saved district tables and spatial data used by the app |
+| `figures/` | Generated PNG maps and the interactive HTML map |
+| `tests/` | Map and dashboard tests |
+| `requirements.txt` | Python dependencies |
+
